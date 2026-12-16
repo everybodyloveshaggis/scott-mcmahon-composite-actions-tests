@@ -1,0 +1,94 @@
+name: 04 - Live smoke test (real Dynatrace tenant)
+
+# Manual only. Sends one item per action with fail-on-error enabled, so a bad
+# token scope or URL fails the run. Requires DT_URL (variable) and DT_TOKEN
+# (secret) on the "dynatrace-smoke" environment.
+on:
+  workflow_dispatch:
+    inputs:
+      include-sdlc:
+        description: Also send an SDLC event (token needs openpipeline.events_sdlc)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dynatrace-smoke
+    steps:
+      - name: Check configuration
+        env:
+          DT_URL: ${{ vars.DT_URL }}
+          HAS_TOKEN: ${{ secrets.DT_TOKEN != '' }}
+        run: |
+          [[ "$DT_URL" =~ ^https://[^/]+$ ]] || { echo "::error::Set DT_URL (e.g. https://abc12345.live.dynatrace.com) on the dynatrace-smoke environment"; exit 1; }
+          [[ "$HAS_TOKEN" == "true" ]] || { echo "::error::Set the DT_TOKEN secret on the dynatrace-smoke environment"; exit 1; }
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          type: CUSTOM_INFO
+          title: dynatrace-action smoke test
+          properties: smoke.test=true
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          stage: smoke-test
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@v1
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          component: smoke-test
+          tool: github-actions
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          metrics: '[{"metric":"github.smoke.gauge","value":42},{"metric":"github.smoke.count","value":1,"format":"count"}]'
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          status: ${{ job.status }}
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        if: inputs.include-sdlc
+        with:
+          url: ${{ vars.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          fail-on-error: "true"
+          category: pipeline
+          type: finished
+          status: ${{ job.status }}
+          attributes: smoke.test=true
+
+      - name: Verify in Dynatrace
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'MD'
+          ### Verify in a Dynatrace Notebook
+
+          ```
+          fetch events, from: now()-30m
+          | filter github.run_id == "${{ github.run_id }}" or smoke.test == "true"
+          ```
+
+          ```
+          timeseries v = avg(github.smoke.gauge), from: now()-30m
+          ```
+          MD
