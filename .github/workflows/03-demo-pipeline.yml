@@ -1,0 +1,172 @@
+name: 03 - Demo CI/CD pipeline
+
+# A realistic build -> test -> deploy pipeline instrumented with every action.
+# Sends to Dynatrace when the DT_TOKEN secret and DT_URL variable are set;
+# otherwise runs in dry-run mode, so it is always green.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Target stage
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.stage || 'staging' }}
+  cancel-in-progress: false
+
+env:
+  STAGE: ${{ inputs.stage || 'staging' }}
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DT_URL: ${{ vars.DT_URL || 'https://example.invalid' }}
+      DT_DRY_RUN: ${{ vars.DT_URL == '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          category: pipeline
+          type: started
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m pytest --junitxml=reports/unit/junit.xml
+
+      - name: Report tests to Dynatrace
+        if: always()
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          junit-paths: reports/**/*.xml
+          suite: unit
+
+      - name: Package
+        id: pkg
+        run: |
+          tar czf app.tar.gz app
+          echo "bytes=$(stat -c%s app.tar.gz)" >> "$GITHUB_OUTPUT"
+
+      - name: Report artifact size
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          metric: github.build.artifact_size_bytes
+          value: ${{ steps.pkg.outputs.bytes }}
+          dimensions: artifact=app.tar.gz
+
+  deploy:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Point this at a protected GitHub Environment that holds DT_TOKEN for real deploys.
+    environment: ${{ inputs.stage || 'staging' }}
+    env:
+      DT_URL: ${{ vars.DT_URL || 'https://example.invalid' }}
+      DT_DRY_RUN: ${{ vars.DT_URL == '' }}
+    steps:
+      - name: Infrastructure change (simulated terraform apply)
+        id: tf
+        run: |
+          echo "summary=Apply complete! Resources: 1 added, 2 changed, 0 destroyed." >> "$GITHUB_OUTPUT"
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          component: demo-infra-${{ env.STAGE }}
+          tool: terraform
+          stage: ${{ env.STAGE }}
+          summary: ${{ steps.tf.outputs.summary }}
+
+      - name: Deploy (simulated)
+        run: echo "Deploying ${GITHUB_SHA::7} to $STAGE"
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          stage: ${{ env.STAGE }}
+          remediation-action-link: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/03-demo-pipeline.yml
+          # On a Smartscape 2 tenant, target your service, e.g.:
+          # node-selector-filter: type=="SERVICE" and name=="checkout"
+          properties: |
+            team=platform
+            demo=true
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        if: always()
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          category: deployment
+          type: finished
+          status: ${{ job.status }}
+          deployment-stage: ${{ env.STAGE }}
+
+  report:
+    needs: [build-test, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    env:
+      DT_URL: ${{ vars.DT_URL || 'https://example.invalid' }}
+      DT_DRY_RUN: ${{ vars.DT_URL == '' }}
+      RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
+    steps:
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          status: ${{ env.RESULT }}
+
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          category: pipeline
+          type: finished
+          status: ${{ env.RESULT }}
+
+      - name: Alert on pipeline failure
+        if: env.RESULT == 'failure'
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        with:
+          url: ${{ env.DT_URL }}
+          token: ${{ secrets.DT_TOKEN }}
+          dry-run: ${{ env.DT_DRY_RUN }}
+          type: CUSTOM_ALERT
+          title: "Pipeline failed: ${{ github.workflow }} (${{ env.STAGE }})"
+          timeout-minutes: "60"
