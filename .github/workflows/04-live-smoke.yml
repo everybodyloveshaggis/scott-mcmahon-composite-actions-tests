@@ -29,7 +29,7 @@ jobs:
           [[ "$DT_URL" =~ ^https://[^/]+$ ]] || { echo "::error::Set DT_URL (e.g. https://abc12345.live.dynatrace.com) on the dynatrace-smoke environment"; exit 1; }
           [[ "$HAS_TOKEN" == "true" ]] || { echo "::error::Set the DT_TOKEN secret on the dynatrace-smoke environment"; exit 1; }
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with:
           url: ${{ vars.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -38,14 +38,14 @@ jobs:
           title: dynatrace-action smoke test
           properties: smoke.test=true
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@main
         with:
           url: ${{ vars.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
           fail-on-error: "true"
           stage: smoke-test
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@main
         with:
           url: ${{ vars.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -53,21 +53,21 @@ jobs:
           component: smoke-test
           tool: github-actions
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with:
           url: ${{ vars.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
           fail-on-error: "true"
           metrics: '[{"metric":"github.smoke.gauge","value":42},{"metric":"github.smoke.count","value":1,"format":"count"}]'
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@main
         with:
           url: ${{ vars.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
           fail-on-error: "true"
           status: ${{ job.status }}
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         if: inputs.include-sdlc
         with:
           url: ${{ vars.DT_URL }}

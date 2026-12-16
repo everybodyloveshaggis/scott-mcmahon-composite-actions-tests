@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -55,7 +55,7 @@ jobs:
 
       - name: Report tests to Dynatrace
         if: always()
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -70,7 +70,7 @@ jobs:
           echo "bytes=$(stat -c%s app.tar.gz)" >> "$GITHUB_OUTPUT"
 
       - name: Report artifact size
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -94,7 +94,7 @@ jobs:
         run: |
           echo "summary=Apply complete! Resources: 1 added, 2 changed, 0 destroyed." >> "$GITHUB_OUTPUT"
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -107,7 +107,7 @@ jobs:
       - name: Deploy (simulated)
         run: echo "Deploying ${GITHUB_SHA::7} to $STAGE"
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -120,7 +120,7 @@ jobs:
             team=platform
             demo=true
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         if: always()
         with:
           url: ${{ env.DT_URL }}
@@ -144,14 +144,14 @@ jobs:
       DT_DRY_RUN: ${{ vars.DT_URL == '' }}
       RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
     steps:
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
           dry-run: ${{ env.DT_DRY_RUN }}
           status: ${{ env.RESULT }}
 
-      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+      - uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}
@@ -162,7 +162,7 @@ jobs:
 
       - name: Alert on pipeline failure
         if: env.RESULT == 'failure'
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with:
           url: ${{ env.DT_URL }}
           token: ${{ secrets.DT_TOKEN }}

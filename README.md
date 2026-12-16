@@ -10,6 +10,9 @@ Test and demo workflows for the
 | `03-demo-pipeline.yml` | push to main, manual | Optional | Realistic build → test → deploy → report pipeline using all 7 actions. Runs in dry-run until `DT_URL` is set |
 | `04-live-smoke.yml` | manual | **Yes** | Sends one item per action to a real tenant with `fail-on-error: true` |
 
+> The workflows reference the actions at `@main` until a `v1` release tag
+> exists in the actions repo. Then switch them to `@v1` (or a commit SHA).
+
 The sample app (`app/pricing.py` + `tests/`) gives the pipeline real pytest
 JUnit output: 5 test cases, 4 passed, 1 skipped.
 

@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: deploy
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -38,7 +38,7 @@ jobs:
             tricky=it's: {not} [yaml] "safe" # ok
 
       - id: config
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-configuration-event@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -49,7 +49,7 @@ jobs:
           summary: 2 added, 1 changed, 0 destroyed
 
       - id: annotation
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -99,7 +99,7 @@ jobs:
       actions: read # workflow-metrics reads run_started_at
     steps:
       - id: single
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -109,7 +109,7 @@ jobs:
           dimensions: arch=amd64
 
       - id: multi
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -122,7 +122,7 @@ jobs:
             ]
 
       - id: wf
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -171,7 +171,7 @@ jobs:
         run: python -m pytest --junitxml=reports/unit/junit.xml
 
       - id: tests
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -180,7 +180,7 @@ jobs:
           suite: unit
 
       - id: none
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -209,7 +209,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: started
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run
@@ -218,7 +218,7 @@ jobs:
           type: started
 
       - id: deployed
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-sdlc-event@main
         with:
           url: ${{ env.DT_URL }}
           token: dry-run

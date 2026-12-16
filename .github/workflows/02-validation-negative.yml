@@ -20,42 +20,42 @@ jobs:
     steps:
       - id: bad_event_type
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", type: NOT_A_TYPE, title: x }
 
       - id: bad_metric_key
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", metric: "1-starts-with-digit", value: "1" }
 
       - id: non_numeric_value
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-metric@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", metric: github.test.x, value: "abc" }
 
       - id: bad_properties_json
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", title: x, properties: "{not json" }
 
       - id: bad_timeout
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", title: x, timeout-minutes: "999" }
 
       - id: missing_stage
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-deployment-event@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", stage: "" }
 
       - id: no_junit_strict
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-test-results@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", junit-paths: "nope/*.xml", fail-if-no-files: "true" }
 
       - id: bad_started_at
         continue-on-error: true
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-workflow-metrics@main
         with: { url: "${{ env.DT_URL }}", token: dry-run, dry-run: "true", status: success, started-at: yesterday }
 
       - name: Assert every case failed
@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: send
-        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@v1
+        uses: everybodyloveshaggis/scott-mcmahon-composite-actions/dynatrace-action-event@main
         with: { url: "https://dynatrace.example.invalid", token: dt0c01.invalid, title: should not break the build }
       - name: Job is still green
         run: echo "send outcome=${{ steps.send.outcome }} (expected success because fail-on-error is false)"
